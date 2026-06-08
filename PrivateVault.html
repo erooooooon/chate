@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VaultChat</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;800&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #1a1a24;
+    --border: #2a2a3a;
+    --accent: #7c6aff;
+    --accent2: #ff6a9a;
+    --text: #e8e8f0;
+    --text2: #888899;
+    --green: #4affa0;
+    --msg-bg: #1e1e2e;
+    --msg-own: #2a1f4a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'JetBrains Mono', monospace;
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 60% 40% at 20% 10%, rgba(124,106,255,0.08) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 50% at 80% 80%, rgba(255,106,154,0.06) 0%, transparent 60%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── LOGIN ── */
+  #loginScreen {
+    position: relative;
+    z-index: 10;
+    width: 360px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 48px 40px;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.05);
+  }
+
+  .vault-logo {
+    text-align: center;
+    margin-bottom: 36px;
+  }
+
+  .vault-logo .icon {
+    font-size: 40px;
+    display: block;
+    margin-bottom: 12px;
+    filter: drop-shadow(0 0 16px rgba(124,106,255,0.5));
+  }
+
+  .vault-logo h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .vault-logo p {
+    color: var(--text2);
+    font-size: 11px;
+    margin-top: 4px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  .input-group {
+    margin-bottom: 16px;
+  }
+
+  .input-group label {
+    display: block;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin-bottom: 8px;
+  }
+
+  .input-group input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .input-group input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(124,106,255,0.15);
+  }
+
+  #loginError {
+    font-size: 11px;
+    color: var(--accent2);
+    text-align: center;
+    margin-bottom: 12px;
+    min-height: 16px;
+  }
+
+  .btn-primary {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent), #5a4adf);
+    border: none;
+    border-radius: 10px;
+    padding: 13px;
+    color: #fff;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 4px 20px rgba(124,106,255,0.3);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 30px rgba(124,106,255,0.4);
+  }
+
+  .btn-primary:active { transform: translateY(0); }
+
+  .login-hint {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 10px;
+    color: var(--text2);
+    letter-spacing: 1px;
+  }
+
+  /* ── CHAT ── */
+  #chatScreen {
+    display: none;
+    position: relative;
+    z-index: 10;
+    width: 100vw;
+    height: 100vh;
+    flex-direction: column;
+  }
+
+  /* Header */
+  .chat-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 20px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+
+  .chat-header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--green);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  .chat-header h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  .user-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 1px;
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .btn-icon {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px 10px;
+    color: var(--text2);
+    cursor: pointer;
+    font-size: 13px;
+    transition: all 0.15s;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .btn-icon:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-logout {
+    background: rgba(255,106,154,0.1);
+    border: 1px solid rgba(255,106,154,0.3);
+    border-radius: 8px;
+    padding: 7px 14px;
+    color: var(--accent2);
+    cursor: pointer;
+    font-size: 11px;
+    letter-spacing: 1px;
+    font-family: 'JetBrains Mono', monospace;
+    transition: all 0.15s;
+  }
+
+  .btn-logout:hover { background: rgba(255,106,154,0.2); }
+
+  /* Messages */
+  #messagesArea {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scroll-behavior: smooth;
+  }
+
+  #messagesArea::-webkit-scrollbar { width: 4px; }
+  #messagesArea::-webkit-scrollbar-track { background: transparent; }
+  #messagesArea::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .msg-wrap {
+    display: flex;
+    flex-direction: column;
+    max-width: 72%;
+    animation: msgIn 0.25s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  @keyframes msgIn {
+    from { opacity: 0; transform: translateY(10px) scale(0.97); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .msg-wrap.own { align-self: flex-end; align-items: flex-end; }
+  .msg-wrap.other { align-self: flex-start; }
+
+  .msg-sender {
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text2);
+    margin-bottom: 4px;
+    padding: 0 4px;
+  }
+
+  .msg-wrap.own .msg-sender { color: var(--accent); }
+
+  .msg-bubble {
+    background: var(--msg-bg);
+    border: 1px solid var(--border);
+    border-radius: 16px 16px 16px 4px;
+    padding: 10px 14px;
+    font-size: 13px;
+    line-height: 1.6;
+    word-break: break-word;
+  }
+
+  .msg-wrap.own .msg-bubble {
+    background: var(--msg-own);
+    border-color: rgba(124,106,255,0.3);
+    border-radius: 16px 16px 4px 16px;
+  }
+
+  .msg-time {
+    font-size: 9px;
+    color: var(--text2);
+    margin-top: 4px;
+    padding: 0 4px;
+    opacity: 0.6;
+  }
+
+  /* Media messages */
+  .msg-img {
+    max-width: 260px;
+    max-height: 260px;
+    border-radius: 12px;
+    display: block;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    border: 1px solid var(--border);
+  }
+
+  .msg-img:hover { opacity: 0.9; }
+
+  .msg-video {
+    max-width: 280px;
+    border-radius: 12px;
+    display: block;
+    border: 1px solid var(--border);
+  }
+
+  .msg-bubble.media-bubble {
+    padding: 6px;
+    background: var(--surface2);
+  }
+
+  /* System message */
+  .sys-msg {
+    text-align: center;
+    font-size: 10px;
+    color: var(--text2);
+    letter-spacing: 1px;
+    padding: 4px 12px;
+    background: rgba(255,255,255,0.03);
+    border-radius: 20px;
+    align-self: center;
+  }
+
+  /* Input area */
+  .chat-footer {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 12px 16px;
+    flex-shrink: 0;
+  }
+
+  .input-bar {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 8px 8px 8px 14px;
+    transition: border-color 0.2s;
+  }
+
+  .input-bar:focus-within { border-color: var(--accent); }
+
+  #messageInput {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    resize: none;
+    max-height: 120px;
+    min-height: 20px;
+  }
+
+  #messageInput::placeholder { color: var(--text2); }
+
+  .input-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .attach-btn {
+    background: none;
+    border: none;
+    color: var(--text2);
+    cursor: pointer;
+    font-size: 18px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    transition: color 0.15s;
+    line-height: 1;
+  }
+
+  .attach-btn:hover { color: var(--accent); }
+
+  .send-btn {
+    background: linear-gradient(135deg, var(--accent), #5a4adf);
+    border: none;
+    border-radius: 9px;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 2px 10px rgba(124,106,255,0.3);
+    flex-shrink: 0;
+  }
+
+  .send-btn:hover { transform: scale(1.05); }
+  .send-btn:active { transform: scale(0.97); }
+
+  .send-btn svg { width: 16px; height: 16px; fill: #fff; }
+
+  #fileInput { display: none; }
+
+  /* Lightbox */
+  #lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.9);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(8px);
+  }
+
+  #lightbox.active { display: flex; }
+
+  #lightbox img {
+    max-width: 90vw;
+    max-height: 90vh;
+    border-radius: 12px;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.8);
+  }
+
+  #lightbox .close-lb {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 8px 14px;
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+
+  /* Logout confirm modal */
+  #logoutModal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 9998;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(4px);
+  }
+
+  #logoutModal.active { display: flex; }
+
+  .modal-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 36px;
+    width: 320px;
+    text-align: center;
+    box-shadow: 0 32px 80px rgba(0,0,0,0.6);
+  }
+
+  .modal-box .warning-icon { font-size: 36px; margin-bottom: 16px; }
+
+  .modal-box h3 {
+    font-family: 'Syne', sans-serif;
+    font-size: 18px;
+    margin-bottom: 8px;
+  }
+
+  .modal-box p {
+    color: var(--text2);
+    font-size: 12px;
+    line-height: 1.6;
+    margin-bottom: 24px;
+  }
+
+  .modal-actions { display: flex; gap: 10px; }
+
+  .btn-cancel {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px;
+    color: var(--text);
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    transition: border-color 0.15s;
+  }
+
+  .btn-cancel:hover { border-color: var(--accent); }
+
+  .btn-danger {
+    flex: 1;
+    background: rgba(255,106,154,0.15);
+    border: 1px solid rgba(255,106,154,0.4);
+    border-radius: 10px;
+    padding: 11px;
+    color: var(--accent2);
+    cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    transition: background 0.15s;
+  }
+
+  .btn-danger:hover { background: rgba(255,106,154,0.25); }
+
+  /* Empty state */
+  .empty-state {
+    align-self: center;
+    margin: auto;
+    text-align: center;
+    color: var(--text2);
+  }
+
+  .empty-state .icon { font-size: 48px; margin-bottom: 12px; opacity: 0.4; }
+  .empty-state p { font-size: 12px; letter-spacing: 1px; opacity: 0.5; }
+
+  @media (max-width: 600px) {
+    .msg-wrap { max-width: 88%; }
+    .chat-header { padding: 0 12px; }
+    #messagesArea { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="vault-logo">
+    <span class="icon">🔐</span>
+    <h1>VaultChat</h1>
+    <p>Private · Encrypted · Ephemeral</p>
+  </div>
+  <div class="input-group">
+    <label>Username</label>
+    <input type="text" id="usernameInput" placeholder="Enter your name" maxlength="20" autocomplete="off" />
+  </div>
+  <div class="input-group">
+    <label>Room Code</label>
+    <input type="password" id="codeInput" placeholder="Enter secret code" autocomplete="off" />
+  </div>
+  <div id="loginError"></div>
+  <button class="btn-primary" onclick="login()">ENTER VAULT</button>
+  <p class="login-hint">⚡ All messages vanish on logout</p>
+</div>
+
+<!-- CHAT -->
+<div id="chatScreen">
+  <div class="chat-header">
+    <div class="chat-header-left">
+      <div class="status-dot"></div>
+      <h2>🔐 VaultChat</h2>
+      <span class="user-badge" id="headerUser"></span>
+    </div>
+    <div class="header-actions">
+      <button class="btn-icon" onclick="clearMyMessages()" title="Clear my messages">🗑</button>
+      <button class="btn-logout" onclick="showLogoutModal()">LOGOUT</button>
+    </div>
+  </div>
+
+  <div id="messagesArea">
+    <div class="empty-state" id="emptyState">
+      <div class="icon">💬</div>
+      <p>VAULT IS EMPTY<br>START TYPING</p>
+    </div>
+  </div>
+
+  <div class="chat-footer">
+    <div class="input-bar">
+      <textarea id="messageInput" placeholder="Type a message..." rows="1"
+        onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      <div class="input-actions">
+        <button class="attach-btn" onclick="document.getElementById('fileInput').click()" title="Attach photo/video">📎</button>
+        <button class="send-btn" onclick="sendMessage()">
+          <svg viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+        </button>
+      </div>
+    </div>
+    <input type="file" id="fileInput" accept="image/*,video/*" onchange="handleFile(event)" />
+  </div>
+</div>
+
+<!-- LIGHTBOX -->
+<div id="lightbox" onclick="closeLightbox()">
+  <button class="close-lb" onclick="closeLightbox()">✕ CLOSE</button>
+  <img id="lightboxImg" src="" alt="" onclick="event.stopPropagation()" />
+</div>
+
+<!-- LOGOUT MODAL -->
+<div id="logoutModal">
+  <div class="modal-box">
+    <div class="warning-icon">⚠️</div>
+    <h3>Leaving Vault?</h3>
+    <p>Your messages will be permanently erased from this session. This action cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="hideLogoutModal()">STAY</button>
+      <button class="btn-danger" onclick="logout()">ERASE & EXIT</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── CONFIG ──
+  const ROOM_CODE = '1993'; // Change this to your secret room code
+  const MAX_MEDIA_MB = 20;
+
+  // ── STATE ──
+  let currentUser = null;
+  let messages = []; // Only lives in memory
+
+  // ── LOGIN ──
+  function login() {
+    const user = document.getElementById('usernameInput').value.trim();
+    const code = document.getElementById('codeInput').value.trim();
+    const err = document.getElementById('loginError');
+
+    if (!user) { err.textContent = '⚠ Enter a username'; return; }
+    if (!code) { err.textContent = '⚠ Enter the room code'; return; }
+    if (code !== ROOM_CODE) { err.textContent = '✕ Wrong room code'; return; }
+
+    err.textContent = '';
+    currentUser = user;
+
+    document.getElementById('loginScreen').style.display = 'none';
+    const chat = document.getElementById('chatScreen');
+    chat.style.display = 'flex';
+    document.getElementById('headerUser').textContent = '@ ' + user;
+
+    addSystemMsg('🔐 ' + user + ' joined the vault');
+    document.getElementById('messageInput').focus();
+  }
+
+  document.getElementById('codeInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter') login();
+  });
+
+  // ── LOGOUT ──
+  function showLogoutModal() {
+    document.getElementById('logoutModal').classList.add('active');
+  }
+
+  function hideLogoutModal() {
+    document.getElementById('logoutModal').classList.remove('active');
+  }
+
+  function logout() {
+    // Wipe messages array
+    messages = [];
+    // Clear DOM
+    const area = document.getElementById('messagesArea');
+    area.innerHTML = '<div class="empty-state" id="emptyState"><div class="icon">💬</div><p>VAULT IS EMPTY<br>START TYPING</p></div>';
+    // Reset inputs
+    document.getElementById('usernameInput').value = '';
+    document.getElementById('codeInput').value = '';
+    currentUser = null;
+    // Switch screens
+    document.getElementById('chatScreen').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'block';
+    hideLogoutModal();
+  }
+
+  // ── MESSAGES ──
+  function addSystemMsg(text) {
+    hideEmpty();
+    const el = document.createElement('div');
+    el.className = 'sys-msg';
+    el.textContent = text;
+    document.getElementById('messagesArea').appendChild(el);
+    scrollBottom();
+  }
+
+  function sendMessage() {
+    const input = document.getElementById('messageInput');
+    const text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    input.style.height = 'auto';
+    appendMessage({ type: 'text', content: text, sender: currentUser, time: now() });
+  }
+
+  function handleKey(e) {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  }
+
+  function autoResize(el) {
+    el.style.height = 'auto';
+    el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+  }
+
+  function appendMessage(msg) {
+    messages.push(msg);
+    hideEmpty();
+    const area = document.getElementById('messagesArea');
+    const isOwn = msg.sender === currentUser;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'msg-wrap ' + (isOwn ? 'own' : 'other');
+
+    const sender = document.createElement('div');
+    sender.className = 'msg-sender';
+    sender.textContent = msg.sender;
+
+    const bubble = document.createElement('div');
+    bubble.className = 'msg-bubble';
+
+    if (msg.type === 'text') {
+      bubble.textContent = msg.content;
+    } else if (msg.type === 'image') {
+      bubble.className += ' media-bubble';
+      const img = document.createElement('img');
+      img.className = 'msg-img';
+      img.src = msg.content;
+      img.alt = 'photo';
+      img.onclick = () => openLightbox(msg.content);
+      bubble.appendChild(img);
+    } else if (msg.type === 'video') {
+      bubble.className += ' media-bubble';
+      const vid = document.createElement('video');
+      vid.className = 'msg-video';
+      vid.src = msg.content;
+      vid.controls = true;
+      vid.playsInline = true;
+      bubble.appendChild(vid);
+    }
+
+    const time = document.createElement('div');
+    time.className = 'msg-time';
+    time.textContent = msg.time;
+
+    wrap.appendChild(sender);
+    wrap.appendChild(bubble);
+    wrap.appendChild(time);
+    area.appendChild(wrap);
+    scrollBottom();
+  }
+
+  function clearMyMessages() {
+    if (!confirm('Clear your messages from this view?')) return;
+    // Remove from array and re-render
+    messages = messages.filter(m => m.sender !== currentUser);
+    renderAll();
+  }
+
+  function renderAll() {
+    const area = document.getElementById('messagesArea');
+    area.innerHTML = '';
+    if (messages.length === 0) {
+      area.innerHTML = '<div class="empty-state" id="emptyState"><div class="icon">💬</div><p>VAULT IS EMPTY<br>START TYPING</p></div>';
+      return;
+    }
+    messages.forEach(m => appendMessage(m));
+  }
+
+  // ── FILE HANDLING ──
+  function handleFile(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    e.target.value = '';
+
+    if (file.size > MAX_MEDIA_MB * 1024 * 1024) {
+      alert('File too large. Max ' + MAX_MEDIA_MB + 'MB.');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const isImage = file.type.startsWith('image/');
+      const isVideo = file.type.startsWith('video/');
+      if (isImage) {
+        appendMessage({ type: 'image', content: ev.target.result, sender: currentUser, time: now() });
+      } else if (isVideo) {
+        appendMessage({ type: 'video', content: ev.target.result, sender: currentUser, time: now() });
+      } else {
+        alert('Only images and videos are supported.');
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ── LIGHTBOX ──
+  function openLightbox(src) {
+    document.getElementById('lightboxImg').src = src;
+    document.getElementById('lightbox').classList.add('active');
+  }
+
+  function closeLightbox() {
+    document.getElementById('lightbox').classList.remove('active');
+    document.getElementById('lightboxImg').src = '';
+  }
+
+  // ── HELPERS ──
+  function hideEmpty() {
+    const e = document.getElementById('emptyState');
+    if (e) e.remove();
+  }
+
+  function scrollBottom() {
+    const area = document.getElementById('messagesArea');
+    area.scrollTop = area.scrollHeight;
+  }
+
+  function now() {
+    return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  // Close modal on outside click
+  document.getElementById('logoutModal').addEventListener('click', function(e) {
+    if (e.target === this) hideLogoutModal();
+  });
+</script>
+</body>
+</html>
